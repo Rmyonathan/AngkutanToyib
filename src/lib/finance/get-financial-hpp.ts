@@ -9,9 +9,12 @@ import { DO_REVENUE_STATUSES } from "@/lib/operations/do-status";
 import {
   dateOnlyRange,
   formatDateOnly,
+  monthEnd,
   monthLabel,
   monthStart,
+  parseDateOnly,
   todayDateOnly,
+  tryParseDateOnly,
 } from "@/lib/dates";
 
 /**
@@ -165,12 +168,114 @@ function costCategory(t: OperationalCostType): JournalCategory {
   }
 }
 
+export type FinancePeriodSearchParams = {
+  from?: string;
+  to?: string;
+  month?: string;
+};
+
+export type FinancePeriodRange = {
+  from: string;
+  to: string;
+  periodLabel: string;
+};
+
+function formatFinancePeriodLabel(from: string, to: string, today: string): string {
+  if (from === monthStart(today) && to === today) {
+    return `Bulan berjalan — ${monthLabel(from)}`;
+  }
+  if (from === monthStart(from) && to === monthEnd(from)) {
+    return monthLabel(from);
+  }
+  const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
+    parseDateOnly(d).toLocaleDateString("id-ID", { ...opts, timeZone: "UTC" });
+  if (from === to) {
+    return fmt(from, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  }
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${fmt(
+    from,
+    sameYear
+      ? { day: "numeric", month: "short" }
+      : { day: "numeric", month: "short", year: "numeric" }
+  )} – ${fmt(to, { day: "numeric", month: "short", year: "numeric" })}`;
+}
+
+/**
+ * Resolve `?month=YYYY-MM` or `?from=YYYY-MM-DD&to=YYYY-MM-DD` for finance pages.
+ * Defaults to current month-to-date (`monthStart(today)` → `today`).
+ */
+export function resolveFinanceRange(
+  sp: FinancePeriodSearchParams = {},
+  today: string = todayDateOnly()
+): FinancePeriodRange {
+  const clamp = (d: string) => (d > today ? today : d);
+
+  if (sp.month && /^\d{4}-\d{2}$/.test(sp.month)) {
+    const start = `${sp.month}-01`;
+    if (tryParseDateOnly(start)) {
+      const from = clamp(start);
+      const to =
+        sp.month === today.slice(0, 7) ? today : clamp(monthEnd(start));
+      return {
+        from,
+        to,
+        periodLabel: formatFinancePeriodLabel(from, to, today),
+      };
+    }
+  }
+
+  const f = tryParseDateOnly(sp.from) ? sp.from!.slice(0, 10) : null;
+  const t = tryParseDateOnly(sp.to) ? sp.to!.slice(0, 10) : null;
+  if (f || t) {
+    let from = clamp(f ?? t!);
+    let to = clamp(t ?? f!);
+    if (from > to) [from, to] = [to, from];
+    return {
+      from,
+      to,
+      periodLabel: formatFinancePeriodLabel(from, to, today),
+    };
+  }
+
+  const from = monthStart(today);
+  const to = today;
+  return {
+    from,
+    to,
+    periodLabel: formatFinancePeriodLabel(from, to, today),
+  };
+}
+
+export type FinancialHppInput =
+  | string
+  | { from: string; to: string; periodLabel?: string };
+
 export async function getFinancialHppData(
-  /** "YYYY-MM-DD" (WIB); period = 1st of that month → this date */
-  referenceDate: string = todayDateOnly()
+  /** "YYYY-MM-DD" (WIB, 1st of month → date) or explicit `{ from, to }` range */
+  input?: FinancialHppInput
 ): Promise<FinancialHppData> {
-  const from = monthStart(referenceDate);
-  const to = referenceDate;
+  const today = todayDateOnly();
+  let from: string;
+  let to: string;
+  let periodLabel: string;
+
+  if (!input || typeof input === "string") {
+    const referenceDate = input ?? today;
+    from = monthStart(referenceDate);
+    to = referenceDate;
+    periodLabel = `Bulan berjalan — ${monthLabel(from)}`;
+  } else {
+    from = input.from;
+    to = input.to;
+    periodLabel = input.periodLabel ?? formatFinancePeriodLabel(from, to, today);
+  }
+
   const range = dateOnlyRange(from, to);
 
   const [ops, journalRows, breakdownRows, units, opsCosts, tripsWithUj, payments] =
@@ -469,7 +574,7 @@ export async function getFinancialHppData(
   const grossProfit = revenue - totalHpp;
 
   return {
-    periodLabel: `Bulan berjalan — ${monthLabel(from)}`,
+    periodLabel,
     from,
     to,
     summary: {
@@ -520,9 +625,9 @@ export type UnitProfitDetail = {
 
 export async function getUnitProfitDetail(
   unitNumber: string,
-  referenceDate?: string
+  input?: FinancialHppInput
 ): Promise<UnitProfitDetail | null> {
-  const data = await getFinancialHppData(referenceDate);
+  const data = await getFinancialHppData(input);
   const unit = data.byUnit.find(
     (u) => u.unitNumber.toLowerCase() === unitNumber.toLowerCase()
   );

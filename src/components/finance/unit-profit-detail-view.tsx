@@ -12,7 +12,7 @@ export function UnitProfitDetailView({ data }: { data: UnitProfitDetail }) {
     <div className="space-y-6">
       <div>
         <Link
-          href="/finance/profitabilitas"
+          href={`/finance/profitabilitas?from=${data.from}&to=${data.to}`}
           className="text-sm text-neutral-500 hover:text-neutral-900"
         >
           ← Profitabilitas

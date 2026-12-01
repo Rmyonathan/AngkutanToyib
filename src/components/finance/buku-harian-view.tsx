@@ -1,3 +1,4 @@
+import { FinancePeriodFilter } from "@/components/finance/finance-period-filter";
 import {
   FinanceKpiStrip,
   FinancePageHeader,
@@ -15,6 +16,7 @@ export function BukuHarianView({ data }: { data: FinancialHppData }) {
         title="Buku Harian"
         description="Laba-rugi per DO terverifikasi — pendapatan (tonase × tarif) dikurangi biaya aktual DO: uang jalan, solar, biaya lain dan gaji supir."
         periodLabel={data.periodLabel}
+        right={<FinancePeriodFilter from={data.from} to={data.to} />}
       />
 
       <FinanceKpiStrip summary={summary} />

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { FinanceTabs } from "@/components/finance/finance-tabs";
 import { requireSession } from "@/lib/auth/session";
@@ -14,7 +15,9 @@ export default async function FinanceLayout({
 
   return (
     <div>
-      <FinanceTabs />
+      <Suspense fallback={null}>
+        <FinanceTabs />
+      </Suspense>
       {children}
     </div>
   );

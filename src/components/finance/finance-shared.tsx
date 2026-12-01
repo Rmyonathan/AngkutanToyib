@@ -5,10 +5,12 @@ export function FinancePageHeader({
   title,
   description,
   periodLabel,
+  right,
 }: {
   title: string;
   description: string;
   periodLabel: string;
+  right?: React.ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -17,6 +19,7 @@ export function FinancePageHeader({
         <p className="mt-1 text-sm text-neutral-500">{description}</p>
         <p className="mt-1 text-xs text-neutral-400">{periodLabel}</p>
       </div>
+      {right}
     </header>
   );
 }

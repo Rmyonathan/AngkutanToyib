@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FinancePeriodFilter } from "@/components/finance/finance-period-filter";
 import { HppJournalPanel } from "@/components/finance/hpp-journal-panel";
 import {
   FinancePageHeader,
@@ -25,6 +26,7 @@ export function KasKeseluruhanView({
         title="Kas Keseluruhan"
         description="Basis kas: hanya uang yang benar-benar masuk (pembayaran customer) dan keluar (uang jalan, solar, biaya lain, breakdown, jurnal)."
         periodLabel={data.periodLabel}
+        right={<FinancePeriodFilter from={data.from} to={data.to} />}
       />
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -41,13 +43,13 @@ export function KasKeseluruhanView({
         <Kpi
           title="Net Kas"
           value={formatRupiah(summary.netKas)}
-          sub="Masuk − Keluar (bulan ini)"
+          sub="Masuk − Keluar (periode ini)"
         />
         <Kpi
           title="Pendapatan Diakui"
           value={formatRupiah(summary.opsRevenue)}
           muted
-          sub="DO terverifikasi bulan ini (belum tentu sudah dibayar)"
+          sub="DO terverifikasi periode ini (belum tentu sudah dibayar)"
         />
       </section>
 
@@ -91,7 +93,7 @@ export function KasKeseluruhanView({
         </div>
         {summary.paymentsWithholding > 0 && (
           <p className="mt-3 text-xs text-neutral-500">
-            PPh 23 dipotong customer bulan ini:{" "}
+            PPh 23 dipotong customer periode ini:{" "}
             {formatRupiah(summary.paymentsWithholding)} — bukan kas, simpan bukti potong untuk kredit pajak.
           </p>
         )}
